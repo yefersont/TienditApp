@@ -26,7 +26,7 @@ export default function Finanzas() {
     }>();
     const [cargando, setCargando] = useState(true);
     const [data, setData] = useState<any>(null);
-    const [periodo, setPeriodo] = useState('30 días');
+    const [periodo, setPeriodo] = useState('Hoy');
 
 
     const ventasSemana = (data?.ventasPorDia ?? []).map((item) => {
