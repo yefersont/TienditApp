@@ -26,8 +26,6 @@ import {
 } from 'lucide-react-native';
 import { useLocalSearchParams } from 'expo-router';
 
-
-
 type AsideMenuProps = {
     visible: boolean;
     sucursalNombre?: string;
@@ -132,8 +130,6 @@ export default function AsideMenu({
         }
 
     }, [visible]);
-
-
 
     return (
         <Modal
@@ -252,7 +248,15 @@ export default function AsideMenu({
                                 </Pressable>
 
                                 <Pressable
-                                    onPress={() => seleccionarOpcion(() => { /* Navegación a Historial de ventas */ })}
+                                    onPress={() => seleccionarOpcion(() => {
+                                        router.push({
+                                            pathname: '/historial/historial',
+                                            params: {
+                                                sucursalId,
+                                                sucursalNombre,
+                                            },
+                                        })
+                                    })}
                                     className="mb-1 flex-row items-center rounded-[14px] px-3 py-3 active:bg-[#fff0f2]"
                                 >
                                     <View className="h-9 w-9 items-center justify-center rounded-[11px] bg-[#fff0f2]">
@@ -260,7 +264,7 @@ export default function AsideMenu({
                                     </View>
 
                                     <Text className="ml-3 flex-1 text-[14px] font-medium text-[#2D2D32]">
-                                        Historial de ventas
+                                        Historial
                                     </Text>
 
                                     <ChevronRight color="#c9a4aa" size={17} />
@@ -282,7 +286,15 @@ export default function AsideMenu({
                                 </Pressable>
 
                                 <Pressable
-                                    onPress={() => seleccionarOpcion(() => { /* Navegación a Stock bajo */ })}
+                                    onPress={() => seleccionarOpcion(() => {
+                                        router.push({
+                                            pathname: '/stock/stockbajo',
+                                            params: {
+                                                sucursalId,
+                                                sucursalNombre,
+                                            },
+                                        });
+                                    })}
                                     className="mb-1 flex-row items-center rounded-[14px] px-3 py-3 active:bg-[#fff0f2]"
                                 >
                                     <View className="h-9 w-9 items-center justify-center rounded-[11px] bg-[#fff0f2]">

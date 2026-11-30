@@ -5,7 +5,7 @@ import {
     TextInput,
     View,
 } from 'react-native';
-import { Stack, router } from 'expo-router';
+import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
     ArrowLeft,
@@ -14,6 +14,7 @@ import {
 import { useEffect, useState } from 'react';
 import API_URL from '../../services/apis';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+
 
 type Movimiento = {
     id: string;
@@ -43,6 +44,9 @@ type Movimiento = {
 };
 
 export default function HistorialAjustes() {
+    const { sucursalId, } = useLocalSearchParams<{
+        sucursalId: string;
+    }>();
     const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
     const [busqueda, setBusqueda] = useState('');
     const [cargando, setCargando] = useState(true);
@@ -57,9 +61,10 @@ export default function HistorialAjustes() {
             if (!token) {
                 throw new Error('No hay una sesión activa');
             }
+            console.log('Sucursal activa:', sucursalId);
 
             const response = await fetch(
-                `${API_URL}/inventario/historial`,
+                `${API_URL}/inventario/historial/${sucursalId}`,
                 {
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -86,7 +91,7 @@ export default function HistorialAjustes() {
 
     useEffect(() => {
         obtenerHistorial();
-    }, []);
+    }, [sucursalId]);
 
     const movimientosFiltrados = movimientos.filter((movimiento) => {
         const coincideBusqueda =

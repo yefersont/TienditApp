@@ -400,7 +400,16 @@ export default function HomeScreen() {
                             sucursalNombre,
                           },
                         });
-                      } else {
+                      } else if (item.titulo === 'Historial') {
+                        router.push({
+                          pathname: '/historial/historial',
+                          params: {
+                            sucursalId,
+                            sucursalNombre,
+                          },
+                        });
+                      }
+                      else {
                         router.push(item.ruta);
                       }
                     }}

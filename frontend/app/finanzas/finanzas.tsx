@@ -311,9 +311,6 @@ export default function Finanzas() {
                                     Top 5 Productos más rentables
                                 </Text>
 
-                                <Text className="text-[12px] font-medium text-[#a15f6d]">
-                                    Ver todos
-                                </Text>
                             </View>
 
                             <View className="rounded-[18px] bg-white px-4 py-2">

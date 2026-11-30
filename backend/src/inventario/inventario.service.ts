@@ -161,8 +161,12 @@ export class InventarioService {
     });
   }
 
-  async obtenerHistorial() {
+
+  async obtenerHistorial(sucursalId: string) {
     return this.prisma.movimientoInventario.findMany({
+      where: {
+        sucursalId,
+      },
       include: {
         producto: {
           select: {
@@ -188,6 +192,7 @@ export class InventarioService {
       },
     });
   }
+
 
   async remove(sucursalId: string, productoId: string) {
     return this.prisma.$transaction(async (tx) => {

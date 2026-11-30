@@ -17,10 +17,14 @@ export class InventarioController {
     return this.inventarioService.findAll();
   }
 
-  @Get('historial')
-  async obtenerHistorial() {
-    return this.inventarioService.obtenerHistorial();
+
+  @Get('historial/:sucursalId')
+  async obtenerHistorial(
+    @Param('sucursalId') sucursalId: string,
+  ) {
+    return this.inventarioService.obtenerHistorial(sucursalId);
   }
+
 
   @Get(':id')
   findOne(@Param('id') id: string) {
