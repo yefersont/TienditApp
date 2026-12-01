@@ -2,19 +2,24 @@ import {
     Pressable,
     ScrollView,
     Text,
+    Keyboard,
     TextInput,
     View,
+    Modal,
 } from 'react-native';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
     ArrowLeft,
-    Package,
     TriangleAlert,
+    Trash2,
+    Pencil,
+    Check,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import API_URL from '@/services/apis';
+import API_URL, { authFetch } from '@/services/apis';
 import { useAuth } from '@/context/AuthContext';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function DetalleProducto() {
 
@@ -42,27 +47,27 @@ export default function DetalleProducto() {
         descripcion?: string;
     }>();
 
+    const [nombreActual, setNombreActual] = useState(productoNombre);
+    const [editandoNombre, setEditandoNombre] = useState(false);
+    const [nuevoNombre, setNuevoNombre] = useState(productoNombre);
+    const [guardandoNombre, setGuardandoNombre] = useState(false);
+
+
+    const [modalEliminar, setModalEliminar] = useState(false);
     const stockInicial = Number(stock);
     const [cantidad, setCantidad] = useState(stockInicial);
     const [guardando, setGuardando] = useState(false);
-
     const minimo = Number(stockMinimo);
-
     const stockBajo = cantidad <= minimo;
     const hayCambios = cantidad !== stockInicial;
-
     const [precioCompraEditado, setPrecioCompraEditado] =
         useState(precioCompra);
-
     const [precioVentaEditado, setPrecioVentaEditado] =
         useState(precioVenta);
-
     const [guardandoPrecios, setGuardandoPrecios] = useState(false);
-
     const hayCambiosPrecios =
         precioCompraEditado !== precioCompra ||
         precioVentaEditado !== precioVenta;
-
     const formatoPrecio = (precio: string) => {
         return `$${Number(precio).toLocaleString('es-CO')} `;
     };
@@ -89,6 +94,7 @@ export default function DetalleProducto() {
                 cantidad,
                 usuarioId: usuario?.id,
             };
+            const token = await AsyncStorage.getItem('@tienditapp_token');
 
             console.log(JSON.stringify(datos));
 
@@ -98,6 +104,8 @@ export default function DetalleProducto() {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+
                     },
                     body: JSON.stringify(datos),
                 }
@@ -115,6 +123,153 @@ export default function DetalleProducto() {
             console.log('Error al actualizar stock:', error);
         } finally {
             setGuardando(false);
+        }
+    };
+
+    const actualizarPrecios = async () => {
+        if (!hayCambiosPrecios || guardandoPrecios) {
+            return;
+        }
+
+        try {
+            setGuardandoPrecios(true);
+
+            const datos = {
+                sucursalId,
+                productoId,
+                precioCompra: precioCompraEditado,
+                precioVenta: precioVentaEditado,
+            };
+
+            const token = await AsyncStorage.getItem('@tienditapp_token');
+
+            const response = await fetch(
+                `${API_URL}/productos/precio`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify(datos),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('No se pudo actualizar los precios');
+            }
+
+            const resultado = await response.json();
+
+            console.log('Precios actualizados:', resultado);
+
+            router.back();
+
+        } catch (error) {
+            console.log('Error al actualizar precios:', error);
+        } finally {
+            setGuardandoPrecios(false);
+        }
+    };
+
+    const eliminarProducto = async () => {
+        if (guardando) {
+            return;
+        }
+
+        try {
+            setGuardando(true);
+
+            const token = await AsyncStorage.getItem('@tienditapp_token');
+
+            const response = await fetch(
+                `${API_URL}/inventario/${sucursalId}/${productoId}`,
+                {
+                    method: 'DELETE',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('No se pudo eliminar el producto');
+            }
+
+            const resultado = await response.json();
+
+            console.log('Producto eliminado:', resultado);
+
+            router.back();
+
+        } catch (error) {
+            console.log('Error al eliminar producto:', error);
+        } finally {
+            setGuardando(false);
+        }
+    };
+
+    const editarNombre = () => {
+        setNuevoNombre(nombreActual);
+        setEditandoNombre(true);
+    };
+
+    const guardarNombre = async () => {
+        if (guardandoNombre) {
+            return;
+        }
+
+        const nombre = nuevoNombre.trim();
+
+        if (!nombre) {
+            return;
+        }
+
+        if (nombre === nombreActual) {
+            setEditandoNombre(false);
+            Keyboard.dismiss();
+            return;
+        }
+
+        try {
+            setGuardandoNombre(true);
+
+            const token = await AsyncStorage.getItem('@tienditapp_token');
+
+            const response = await fetch(
+                `${API_URL}/productos/nombre`,
+                {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`,
+                    },
+                    body: JSON.stringify({
+                        productoId,
+                        nombre,
+                    }),
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error('No se pudo actualizar el nombre');
+            }
+
+            const resultado = await response.json();
+
+            console.log('Nombre actualizado:', resultado);
+
+            setNombreActual(nombre);
+            setNuevoNombre(nombre);
+            setEditandoNombre(false);
+
+            Keyboard.dismiss();
+
+        } catch (error) {
+            console.log('Error al actualizar nombre:', error);
+        } finally {
+            setGuardandoNombre(false);
         }
     };
 
@@ -161,6 +316,7 @@ export default function DetalleProducto() {
                 >
                     <ScrollView
                         showsVerticalScrollIndicator={false}
+                        keyboardShouldPersistTaps="handled"
                         contentContainerStyle={{
                             paddingHorizontal: 20,
                             paddingTop: 28,
@@ -185,23 +341,68 @@ export default function DetalleProducto() {
                             <View className="p-5">
 
                                 <View className="flex-row items-center">
-                                    <View className="h-14 w-14 items-center justify-center rounded-2xl bg-[#ffcdd4]">
-                                        <Package
-                                            color="#e57d90"
-                                            size={26}
-                                        />
-                                    </View>
 
                                     <View className="ml-4 flex-1">
-                                        <Text
-                                            className="text-[21px] font-bold text-[#2D2D32]"
-                                            numberOfLines={2}
-                                        >
-                                            {productoNombre}
-                                        </Text>
-
+                                        {editandoNombre ? (
+                                            <TextInput
+                                                value={nuevoNombre}
+                                                onChangeText={setNuevoNombre}
+                                                autoFocus
+                                                returnKeyType="done"
+                                                editable={!guardandoNombre}
+                                                className="text-[21px] font-bold text-[#2D2D32]"
+                                                placeholder="Nombre del producto"
+                                                placeholderTextColor="#c59aa3"
+                                            />
+                                        ) : (
+                                            <Text
+                                                className="text-[21px] font-bold text-[#2D2D32]"
+                                                numberOfLines={2}
+                                            >
+                                                {nombreActual}
+                                            </Text>
+                                        )}
                                     </View>
+
+                                    {editandoNombre ? (
+                                        <Pressable
+                                            onPress={guardarNombre}
+                                            disabled={guardandoNombre}
+                                            hitSlop={10}
+                                            className="mr-1 h-10 w-10 items-center justify-center rounded-full active:bg-[#fff0f2]"
+                                        >
+                                            <Check
+                                                color="#e57d90"
+                                                size={22}
+                                                strokeWidth={2.5}
+                                            />
+                                        </Pressable>
+                                    ) : (
+                                        <Pressable
+                                            onPress={editarNombre}
+                                            hitSlop={10}
+                                            className="mr-1 h-10 w-10 items-center justify-center rounded-full active:bg-[#fff0f2]"
+                                        >
+                                            <Pencil
+                                                color="#e57d90"
+                                                size={20}
+                                            />
+                                        </Pressable>
+                                    )}
+
+                                    <Pressable
+                                        onPress={() => setModalEliminar(true)}
+                                        hitSlop={10}
+                                        className="h-10 w-10 items-center justify-center rounded-full active:bg-[#fff0f2]"
+                                    >
+                                        <Trash2
+                                            color="#d9536f"
+                                            size={20}
+                                        />
+                                    </Pressable>
+
                                 </View>
+
                             </View>
                         </View>
 
@@ -232,17 +433,12 @@ export default function DetalleProducto() {
                                     <Pressable
                                         onPress={disminuirStock}
                                         disabled={cantidad === 0}
-                                        className={`h-12 w-12 items-center justify-center rounded-full ${cantidad === 0
-                                            ? 'bg-[#f5e5e8]'
-                                            : 'bg-[#ffcdd4] active:bg-[#f5b9c2]'
+                                        className={`h-12 w-12 items-center justify-center rounded-full ${hayCambios
+                                            ? 'bg-[#e57d90] active:bg-[#d16a7d]'
+                                            : 'bg-[#f3b6c1]'
                                             }`}
                                     >
-                                        <Text
-                                            className={`text-[28px] font-medium ${cantidad === 0
-                                                ? 'text-[#c9aeb3]'
-                                                : 'text-[#e57d90]'
-                                                }`}
-                                        >
+                                        <Text className="text-[28px] font-medium text-white">
                                             −
                                         </Text>
                                     </Pressable>
@@ -261,13 +457,15 @@ export default function DetalleProducto() {
                                     {/* Más */}
                                     <Pressable
                                         onPress={aumentarStock}
-                                        className="h-12 w-12 items-center justify-center rounded-full bg-[#ffcdd4] active:bg-[#f5b9c2]"
+                                        className={`h-12 w-12 items-center justify-center rounded-full ${hayCambios
+                                            ? 'bg-[#e57d90] active:bg-[#d16a7d]'
+                                            : 'bg-[#f3b6c1]'
+                                            }`}
                                     >
-                                        <Text className="text-[28px] font-medium text-[#e57d90]">
+                                        <Text className="text-[28px] font-medium text-white">
                                             +
                                         </Text>
                                     </Pressable>
-
                                 </View>
 
                                 {/* Estado */}
@@ -328,7 +526,7 @@ export default function DetalleProducto() {
                                     <Text
                                         className={`text-[15px] font-bold ${hayCambios && !guardando
                                             ? 'text-white'
-                                            : 'text-[#9f6873]'
+                                            : 'text-white'
                                             }`}
                                     >
                                         {guardando
@@ -428,9 +626,9 @@ export default function DetalleProducto() {
 
                                 {/* Botón actualizar precios */}
                                 <Pressable
-                                    // onPress={actualizarPrecios}
+                                    onPress={actualizarPrecios}
                                     disabled={!hayCambiosPrecios || guardandoPrecios}
-                                    className={`mt-5 items-center rounded-2xl py-5 ${hayCambiosPrecios && !guardandoPrecios
+                                    className={`mt-5 items-center rounded-2xl py-4 ${hayCambiosPrecios && !guardandoPrecios
                                         ? 'bg-[#e57d90] active:bg-[#d16a7d]'
                                         : 'bg-[#f3b6c1]'
                                         }`}
@@ -438,7 +636,7 @@ export default function DetalleProducto() {
                                     <Text
                                         className={`text-[15px] font-bold ${hayCambiosPrecios && !guardandoPrecios
                                             ? 'text-white'
-                                            : 'text-[#9f6873]'
+                                            : 'text-white'
                                             }`}
                                     >
                                         {guardandoPrecios
@@ -452,6 +650,68 @@ export default function DetalleProducto() {
 
                     </ScrollView>
                 </SafeAreaView>
+
+                {/* Modal de confirmacion de eliminacion */}
+                <Modal
+                    visible={modalEliminar}
+                    transparent
+                    animationType="fade"
+                    onRequestClose={() => setModalEliminar(false)}
+                >
+                    <View className="flex-1 items-center justify-center bg-black/50 px-6">
+
+                        <View className="w-full rounded-[24px] bg-white p-6">
+
+                            <View className="mb-4 items-center">
+
+                                <View className="mb-3 h-14 w-14 items-center justify-center rounded-full bg-[#FFF0F2]">
+                                    <Trash2
+                                        size={26}
+                                        color="#E57D90"
+                                    />
+                                </View>
+
+                                <Text className="text-center text-[20px] font-bold text-[#2D2D32]">
+                                    ¿Eliminar producto?
+                                </Text>
+
+                            </View>
+
+                            <Text className="mb-6 text-center text-[15px] leading-5 text-[#6B6B70]">
+                                ¿Estás seguro de que deseas eliminar este producto de esta sucursal?
+                            </Text>
+
+                            <View className="flex-row gap-3">
+
+                                <Pressable
+                                    className="flex-1 items-center rounded-[14px] border border-[#E5E5E5] py-3"
+                                    onPress={() => setModalEliminar(false)}
+                                    disabled={guardando}
+                                >
+                                    <Text className="font-semibold text-[#55555A]">
+                                        Cancelar
+                                    </Text>
+                                </Pressable>
+
+                                <Pressable
+                                    className="flex-1 items-center rounded-[14px] bg-[#E57D90] py-3"
+                                    onPress={async () => {
+                                        await eliminarProducto();
+                                        setModalEliminar(false);
+                                    }}
+                                    disabled={guardando}
+                                >
+                                    <Text className="font-semibold text-white">
+                                        {guardando ? 'Eliminando...' : 'Eliminar'}
+                                    </Text>
+                                </Pressable>
+
+                            </View>
+
+                        </View>
+
+                    </View>
+                </Modal>
             </View>
         </>
     );

@@ -17,10 +17,14 @@ export class InventarioController {
     return this.inventarioService.findAll();
   }
 
-  @Get('historial')
-  async obtenerHistorial() {
-    return this.inventarioService.obtenerHistorial();
+
+  @Get('historial/:sucursalId')
+  async obtenerHistorial(
+    @Param('sucursalId') sucursalId: string,
+  ) {
+    return this.inventarioService.obtenerHistorial(sucursalId);
   }
+
 
   @Get(':id')
   findOne(@Param('id') id: string) {
@@ -49,11 +53,6 @@ export class InventarioController {
     });
   }
 
-  @Delete(':id')
-  remove(@Param('id') id: string) {
-    return this.inventarioService.remove(id);
-  }
-
   @Patch('stock')
   async actualizarStock(
     @Body()
@@ -70,5 +69,14 @@ export class InventarioController {
       body.cantidad,
       req.user.sub,
     );
+  }
+
+
+  @Delete(':sucursalId/:productoId')
+  remove(
+    @Param('sucursalId') sucursalId: string,
+    @Param('productoId') productoId: string,
+  ) {
+    return this.inventarioService.remove(sucursalId, productoId);
   }
 }
