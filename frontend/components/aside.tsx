@@ -308,21 +308,6 @@ export default function AsideMenu({
                                     <ChevronRight color="#c9a4aa" size={17} />
                                 </Pressable>
 
-                                <Pressable
-                                    onPress={() => seleccionarOpcion(() => { /* Navegación a Mi tienda */ })}
-                                    className="mb-1 flex-row items-center rounded-[14px] px-3 py-3 active:bg-[#fff0f2]"
-                                >
-                                    <View className="h-9 w-9 items-center justify-center rounded-[11px] bg-[#fff0f2]">
-                                        <Store color="#e57d90" size={19} />
-                                    </View>
-
-                                    <Text className="ml-3 flex-1 text-[14px] font-medium text-[#2D2D32]">
-                                        Mi tienda
-                                    </Text>
-
-                                    <ChevronRight color="#c9a4aa" size={17} />
-                                </Pressable>
-
                             </View>
 
 
