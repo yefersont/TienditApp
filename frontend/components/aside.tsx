@@ -305,17 +305,23 @@ export default function AsideMenu({
                                 <View className="mb-4 h-[1px] bg-[#eeeeee]" />
 
 
+
                                 {/* Configuración */}
 
                                 <Pressable
                                     onPress={() =>
                                         seleccionarOpcion(() => {
-                                            // Navegación a Configuración
+                                            router.push({
+                                                pathname: '/configuracion',
+                                                params: {
+                                                    sucursalId,
+                                                    sucursalNombre,
+                                                },
+                                            });
                                         })
                                     }
                                     className="mb-2 flex-row items-center rounded-[14px] px-4 py-3.5 active:bg-[#fff0f2]"
                                 >
-
                                     <Settings
                                         color="#777777"
                                         size={21}
