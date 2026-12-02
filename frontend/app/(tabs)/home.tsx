@@ -1,18 +1,21 @@
+
 import {
   ScrollView,
   Pressable,
   Text,
   View,
-  ActivityIndicator,
   RefreshControl,
 } from 'react-native';
+
 import { Stack, useLocalSearchParams, router } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { useCallback, useState } from 'react';
+
 import Loader from '@/components/loader';
 import AppHeader from '@/components/AppHeader';
+import AsideMenu from '../../components/aside';
+
 import {
-  ArrowLeft,
   ShoppingCart,
   Boxes,
   History,
@@ -20,12 +23,13 @@ import {
   Wallet,
   TrendingUp,
   ArrowLeftRight,
-  Menu
+  AlertCircle,
+  RefreshCw,
 } from 'lucide-react-native';
-import { useCallback, useState } from 'react';
+
 import API_URL from '../../services/apis';
-import AsideMenu from '../../components/aside';
 import { useAuth } from '../../context/AuthContext';
+
 // =========================
 // TIPOS
 // =========================
@@ -64,14 +68,6 @@ type DashboardData = {
 // OPCIONES
 // =========================
 
-const accesoPrincipal = {
-  id: '1',
-  titulo: 'Nueva venta',
-  subtitulo: 'Registra una venta al instante',
-  ruta: '/venta/nueva',
-  icono: ShoppingCart,
-};
-
 const accesosSecundarios = [
   {
     id: '3',
@@ -99,22 +95,23 @@ const tipoConfig = {
     etiqueta: 'Salida',
   },
   AJUSTE: {
-    color: '#e8a33d',
+    color: '#d99a42',
     signo: '',
     etiqueta: 'Ajuste',
   },
 };
 
+// =========================
+// FORMATO
+// =========================
+
 function formatoPesos(valor: number) {
   return `$${valor.toLocaleString('es-CO')}`;
 }
 
-// =========================
-// FORMATEAR FECHA
-// =========================
-
 function formatoHora(fecha: string) {
   const date = new Date(fecha);
+
   return date.toLocaleTimeString('es-CO', {
     hour: 'numeric',
     minute: '2-digit',
@@ -139,16 +136,50 @@ export default function HomeScreen() {
     sucursalId: string;
     sucursalNombre: string;
   }>();
+
   const { logout } = useAuth();
+
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [cargando, setCargando] = useState(true);
   const [refrescando, setRefrescando] = useState(false);
   const [error, setError] = useState(false);
   const [mostrarTodos, setMostrarTodos] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
+
   // =========================
   // CARGAR DASHBOARD
   // =========================
+
+  const cargarDashboard = async (refrescar = false) => {
+    try {
+      if (refrescar) {
+        setRefrescando(true);
+      } else {
+        setCargando(true);
+      }
+
+      setError(false);
+
+      const response = await fetch(
+        `${API_URL}/dashboard/${sucursalId}`,
+      );
+
+      if (!response.ok) {
+        setError(true);
+        return;
+      }
+
+      const data: DashboardData = await response.json();
+
+      setDashboard(data);
+    } catch (error) {
+      console.log('Error conectando con el dashboard:', error);
+      setError(true);
+    } finally {
+      setCargando(false);
+      setRefrescando(false);
+    }
+  };
 
   useFocusEffect(
     useCallback(() => {
@@ -160,44 +191,18 @@ export default function HomeScreen() {
     }, [sucursalId]),
   );
 
-  const cargarDashboard = async (refrescar = false) => {
-    try {
-      if (refrescar) {
-        setRefrescando(true);
-      } else {
-        setCargando(true);
-      }
-      setError(false);
+  // =========================
+  // ESTILOS DE TARJETAS
+  // =========================
 
-      console.log('Cargando...');
-
-      const response = await fetch(
-        `${API_URL}/dashboard/${sucursalId}`,
-      );
-
-      if (!response.ok) {
-        console.log(
-          'Error cargando dashboard:',
-          response.status,
-        );
-
-        setError(true);
-        return;
-      }
-
-      const data: DashboardData = await response.json();
-
-      console.log('Dashboard cargado correctamente');
-
-      setDashboard(data);
-    } catch (error) {
-      console.log('Error conectando con el dashboard:', error);
-
-      setError(true);
-    } finally {
-      setCargando(false);
-      setRefrescando(false);
-    }
+  const estiloTarjeta = {
+    borderWidth: 1,
+    borderColor: '#f3e8ea',
+    shadowColor: '#e57d90',
+    shadowOpacity: 0.045,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 },
+    elevation: 1,
   };
 
   return (
@@ -210,7 +215,7 @@ export default function HomeScreen() {
         }}
       />
 
-      <View className="flex-1 bg-[#fff7f8]">
+      <View className="flex-1 bg-[#fffafa]">
 
         <AppHeader
           titulo={sucursalNombre ?? 'Mi tienda'}
@@ -224,17 +229,49 @@ export default function HomeScreen() {
           onSalir={() => logout()}
         />
 
-
         {cargando ? (
-
           <Loader />
+        ) : error || !dashboard ? (
+
+          // =========================
+          // ERROR
+          // =========================
+
+          <View className="flex-1 items-center justify-center px-8">
+
+            <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-[#fff0f2]">
+              <AlertCircle color="#e57d90" size={29} />
+            </View>
+
+            <Text className="text-center text-[17px] font-bold text-[#2D2D32]">
+              No pudimos cargar tu información
+            </Text>
+
+            <Text className="mt-2 text-center text-[13px] leading-5 text-[#888888]">
+              Verifica tu conexión e inténtalo nuevamente.
+            </Text>
+
+            <Pressable
+              onPress={() => cargarDashboard()}
+              className="mt-5 flex-row items-center rounded-xl border border-[#fdb4bf] bg-white px-5 py-3 active:border-[#e57d90]"
+            >
+              <RefreshCw color="#e57d90" size={17} />
+
+              <Text className="ml-2 text-[14px] font-semibold text-[#2D2D32]">
+                Intentar nuevamente
+              </Text>
+            </Pressable>
+
+          </View>
+
         ) : (
 
           <ScrollView
             className="flex-1"
             showsVerticalScrollIndicator={false}
             contentContainerStyle={{
-              padding: 20,
+              paddingHorizontal: 18,
+              paddingTop: 18,
               paddingBottom: 40,
             }}
             refreshControl={
@@ -248,94 +285,72 @@ export default function HomeScreen() {
           >
 
             {/* =========================
-              RESUMEN
-          ========================= */}
-            <View className="-mt-1 mb-7 flex-row gap-3">
+                RESUMEN
+            ========================= */}
+
+            <View className="mb-7 flex-row gap-2.5">
 
               {/* Ventas */}
+
               <View
-                className="flex-1 rounded-[20px] bg-white px-4 py-4"
-                style={{
-                  borderWidth: 1,
-                  borderColor: '#ffe3e8',
-                  shadowColor: '#e57d90',
-                  shadowOpacity: 0.08,
-                  shadowRadius: 8,
-                  shadowOffset: { width: 0, height: 3 },
-                  elevation: 2,
-                }}
+                className="flex-1 rounded-[18px] bg-white px-3 py-3.5"
+                style={estiloTarjeta}
               >
-                <View className="mb-3 h-8 w-8 items-center justify-center rounded-full bg-[#ffcdd4]">
-                  <Wallet color="#e57d90" size={16} />
+                <View className="mb-3 h-8 w-8 items-center justify-center rounded-xl bg-[#fff0f2]">
+                  <Wallet color="#e57d90" size={17} />
                 </View>
 
-                <Text className="text-[11px] font-medium text-[#a15f6d]">
+                <Text className="text-[10px] font-medium text-[#888888]">
                   Ventas del mes
                 </Text>
 
                 <Text
-                  className="mt-1 font-bold text-[#2D2D32]"
+                  className="mt-1 text-[16px] font-bold text-[#2D2D32]"
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  style={{ fontSize: 17 }}
                 >
                   {formatoPesos(dashboard.resumen.ventas)}
                 </Text>
               </View>
 
               {/* Utilidad */}
+
               <View
-                className="flex-1 rounded-[20px] bg-white px-4 py-4"
-                style={{
-                  borderWidth: 1,
-                  borderColor: '#dcf3e6',
-                  shadowColor: '#4CAF7D',
-                  shadowOpacity: 0.08,
-                  shadowRadius: 8,
-                  shadowOffset: { width: 0, height: 3 },
-                  elevation: 2,
-                }}
+                className="flex-1 rounded-[18px] bg-white px-3 py-3.5"
+                style={estiloTarjeta}
               >
-                <View className="mb-3 h-8 w-8 items-center justify-center rounded-full bg-[#dcf3e6]">
-                  <TrendingUp color="#4CAF7D" size={16} />
+                <View className="mb-3 h-8 w-8 items-center justify-center rounded-xl bg-[#eef8f1]">
+                  <TrendingUp color="#4CAF7D" size={17} />
                 </View>
 
-                <Text className="text-[11px] font-medium text-[#a15f6d]">
+                <Text className="text-[10px] font-medium text-[#888888]">
                   Utilidad
                 </Text>
 
                 <Text
-                  className="mt-1 font-bold text-[#4CAF7D]"
+                  className="mt-1 text-[16px] font-bold text-[#4CAF7D]"
                   numberOfLines={1}
                   adjustsFontSizeToFit
-                  style={{ fontSize: 17 }}
                 >
                   {formatoPesos(dashboard.resumen.utilidad)}
                 </Text>
               </View>
 
               {/* Movimientos */}
+
               <View
-                className="flex-1 rounded-[20px] bg-white px-4 py-4"
-                style={{
-                  borderWidth: 1,
-                  borderColor: '#fdecd2',
-                  shadowColor: '#e8a33d',
-                  shadowOpacity: 0.08,
-                  shadowRadius: 8,
-                  shadowOffset: { width: 0, height: 3 },
-                  elevation: 2,
-                }}
+                className="flex-1 rounded-[18px] bg-white px-3 py-3.5"
+                style={estiloTarjeta}
               >
-                <View className="mb-3 h-8 w-8 items-center justify-center rounded-full bg-[#fdecd2]">
-                  <ArrowLeftRight color="#e8a33d" size={16} />
+                <View className="mb-3 h-8 w-8 items-center justify-center rounded-xl bg-[#f5f1eb]">
+                  <ArrowLeftRight color="#b58b55" size={17} />
                 </View>
 
-                <Text className="text-[11px] font-medium text-[#a15f6d]">
+                <Text className="text-[10px] font-medium text-[#888888]">
                   Movimientos
                 </Text>
 
-                <Text className="mt-1 text-[17px] font-bold text-[#2D2D32]">
+                <Text className="mt-1 text-[16px] font-bold text-[#2D2D32]">
                   {dashboard.resumen.movimientos}
                 </Text>
               </View>
@@ -343,16 +358,17 @@ export default function HomeScreen() {
             </View>
 
             {/* =========================
-              ACCESOS DIRECTOS
-          ========================= */}
+                ACCESOS DIRECTOS
+            ========================= */}
 
-            <View className="mb-8">
+            <View className="mb-7">
 
               <Text className="mb-3 text-[16px] font-bold text-[#2D2D32]">
                 Accesos directos
               </Text>
 
               {/* Nueva venta */}
+
               <Pressable
                 onPress={() => {
                   router.push({
@@ -363,29 +379,28 @@ export default function HomeScreen() {
                     },
                   });
                 }}
-                className="mb-3 flex-row items-center rounded-[18px] border border-[#fdb4bf] bg-white px-5 py-3.5 active:bg-[#fff0f2]"
+                className="mb-3 flex-row items-center rounded-[18px] border border-[#f3e8ea] bg-white px-4 py-3.5 active:border-[#e57d90]"
+                style={estiloTarjeta}
               >
-                <View className="mr-4 h-10 w-10 items-center justify-center rounded-xl bg-[#ffcdd4]">
-                  <ShoppingCart
-                    color="#e57d90"
-                    size={19}
-                  />
+                <View className="mr-4 h-10 w-10 items-center justify-center rounded-xl bg-[#fff0f2]">
+                  <ShoppingCart color="#e57d90" size={19} />
                 </View>
 
                 <View className="flex-1">
-                  <Text className="text-[15px] font-semibold text-[#2D2D32]">
+                  <Text className="text-[14px] font-semibold text-[#2D2D32]">
                     Nueva venta
                   </Text>
 
+                  <Text className="mt-0.5 text-[11px] text-[#999999]">
+                    Registra una venta al instante
+                  </Text>
                 </View>
 
-                <ChevronRight
-                  color="#c59aa3"
-                  size={18}
-                />
+                <ChevronRight color="#b7a2a6" size={19} />
               </Pressable>
 
-              {/* Botones secundarios */}
+              {/* Accesos secundarios */}
+
               <View className="gap-3">
 
                 {accesosSecundarios.map((item) => (
@@ -409,27 +424,19 @@ export default function HomeScreen() {
                           },
                         });
                       }
-                      else {
-                        router.push(item.ruta);
-                      }
                     }}
-                    className="flex-row items-center rounded-[18px] border border-[#fdb4bf] bg-white px-5 py-3.5 active:bg-[#fff0f2]"
+                    className="flex-row items-center rounded-[18px] border border-[#f3e8ea] bg-white px-4 py-3.5 active:border-[#e57d90]"
+                    style={estiloTarjeta}
                   >
-                    <View className="mr-4 h-10 w-10 items-center justify-center rounded-xl bg-[#ffcdd4]">
-                      <item.icono
-                        color="#e57d90"
-                        size={19}
-                      />
+                    <View className="mr-4 h-10 w-10 items-center justify-center rounded-xl bg-[#fff0f2]">
+                      <item.icono color="#e57d90" size={19} />
                     </View>
 
-                    <Text className="flex-1 text-[15px] font-semibold text-[#2D2D32]">
+                    <Text className="flex-1 text-[14px] font-semibold text-[#2D2D32]">
                       {item.titulo}
                     </Text>
 
-                    <ChevronRight
-                      color="#c59aa3"
-                      size={18}
-                    />
+                    <ChevronRight color="#b7a2a6" size={19} />
                   </Pressable>
                 ))}
 
@@ -437,26 +444,33 @@ export default function HomeScreen() {
             </View>
 
             {/* =========================
-              STOCK BAJO
-          ========================= */}
+                STOCK BAJO
+            ========================= */}
 
-            <View className="mb-8">
+            <View className="mb-7">
 
-              <View className="mb-3 flex-row items-center justify-between">
+              <Text className="mb-3 text-[16px] font-bold text-[#2D2D32]">
+                Stock bajo
+              </Text>
 
-                <Text className="text-[16px] font-bold text-[#2D2D32]">
-                  Stock bajo
-                </Text>
-
-              </View>
-
-              <View className="rounded-[18px] bg-white px-4 py-2">
+              <View
+                className="rounded-[18px] bg-white px-4 py-1"
+                style={estiloTarjeta}
+              >
 
                 {dashboard.stockBajo.length === 0 ? (
 
-                  <View className="items-center py-5">
-                    <Text className="text-[13px] text-[#a15f6d]">
-                      No hay productos con stock bajo
+                  <View className="items-center py-6">
+                    <View className="mb-2 h-10 w-10 items-center justify-center rounded-full bg-[#fff0f2]">
+                      <Boxes color="#e57d90" size={19} />
+                    </View>
+
+                    <Text className="text-[13px] font-medium text-[#777777]">
+                      Todo está en orden
+                    </Text>
+
+                    <Text className="mt-1 text-[11px] text-[#aaaaaa]">
+                      No tienes productos con stock bajo
                     </Text>
                   </View>
 
@@ -466,26 +480,25 @@ export default function HomeScreen() {
                     <View
                       key={producto.id}
                       className={`flex-row items-center justify-between py-3 ${index !== dashboard.stockBajo.length - 1
-                        ? 'border-b border-[#ffe3e8]'
-                        : ''
+                          ? 'border-b border-[#f3e8ea]'
+                          : ''
                         }`}
                     >
                       <View className="flex-1 pr-3">
-
-                        <Text className="text-[14px] font-semibold text-[#2D2D32]">
+                        <Text className="text-[13px] font-semibold text-[#2D2D32]">
                           {producto.nombre}
                         </Text>
 
-                        <Text className="mt-0.5 text-[12px] text-[#a15f6d]">
-                          Mínimo: {producto.stockMinimo} unid.
+                        <Text className="mt-1 text-[11px] text-[#999999]">
+                          Mínimo: {producto.stockMinimo} unidades
                         </Text>
-
                       </View>
 
-                      <Text className="text-[13px] font-bold text-[#e57d90]">
-                        {producto.cantidad} und
-                      </Text>
-
+                      <View className="rounded-lg bg-[#fff0f2] px-2.5 py-1.5">
+                        <Text className="text-[12px] font-bold text-[#e57d90]">
+                          {producto.cantidad} und
+                        </Text>
+                      </View>
                     </View>
                   ))
 
@@ -495,8 +508,8 @@ export default function HomeScreen() {
             </View>
 
             {/* =========================
-              ACTIVIDAD RECIENTE
-          ========================= */}
+                ACTIVIDAD RECIENTE
+            ========================= */}
 
             <View>
 
@@ -507,8 +520,11 @@ export default function HomeScreen() {
                 </Text>
 
                 {dashboard.movimientosRecientes.length > 2 && (
-                  <Pressable onPress={() => setMostrarTodos(!mostrarTodos)}>
-                    <Text className="text-[13px] font-semibold text-[#e57d90]">
+                  <Pressable
+                    onPress={() => setMostrarTodos(!mostrarTodos)}
+                    className="py-1"
+                  >
+                    <Text className="text-[12px] font-semibold text-[#e57d90]">
                       {mostrarTodos ? 'Mostrar menos' : 'Mostrar todo'}
                     </Text>
                   </Pressable>
@@ -516,13 +532,24 @@ export default function HomeScreen() {
 
               </View>
 
-              <View className="rounded-[18px] bg-white px-4">
+              <View
+                className="rounded-[18px] bg-white px-4 py-1"
+                style={estiloTarjeta}
+              >
 
                 {dashboard.movimientosRecientes.length === 0 ? (
 
-                  <View className="items-center py-1">
-                    <Text className="text-[13px] text-[#a15f6d]">
-                      No hay movimientos recientes
+                  <View className="items-center py-6">
+                    <View className="mb-2 h-10 w-10 items-center justify-center rounded-full bg-[#fff0f2]">
+                      <History color="#e57d90" size={19} />
+                    </View>
+
+                    <Text className="text-[13px] font-medium text-[#777777]">
+                      Sin actividad reciente
+                    </Text>
+
+                    <Text className="mt-1 text-[11px] text-[#aaaaaa]">
+                      Aquí aparecerán tus movimientos
                     </Text>
                   </View>
 
@@ -543,34 +570,37 @@ export default function HomeScreen() {
                       <View
                         key={mov.id}
                         className={`flex-row items-center py-3 ${index !== movimientosMostrados.length - 1
-                          ? 'border-b border-[#fdb4bf]/30'
-                          : ''
+                            ? 'border-b border-[#f3e8ea]'
+                            : ''
                           }`}
                       >
 
                         <View
-                          className="mr-3 h-2.5 w-2.5 rounded-full"
+                          className="mr-3 h-2 w-2 rounded-full"
                           style={{
                             backgroundColor: config.color,
                           }}
                         />
 
-                        <View className="flex-1">
-
-                          <Text className="text-[14px] font-semibold text-[#2D2D32]">
+                        <View className="flex-1 pr-2">
+                          <Text
+                            className="text-[13px] font-semibold text-[#2D2D32]"
+                            numberOfLines={1}
+                          >
                             {mov.producto}
                           </Text>
 
-                          <Text className="mt-0.5 text-[12px] text-[#a15f6d]">
-                            {config.etiqueta} ·{' '}
-                            {formatoHora(mov.createdAt)} ·{' '}
-                            {mov.usuario}
+                          <Text className="mt-1 text-[11px] text-[#999999]">
+                            {config.etiqueta} · {formatoHora(mov.createdAt)}
                           </Text>
 
+                          <Text className="mt-0.5 text-[10px] text-[#aaaaaa]">
+                            {mov.usuario}
+                          </Text>
                         </View>
 
                         <Text
-                          className="text-[14px] font-bold"
+                          className="text-[13px] font-bold"
                           style={{
                             color: config.color,
                           }}
@@ -587,6 +617,7 @@ export default function HomeScreen() {
 
               </View>
             </View>
+
           </ScrollView>
         )}
 

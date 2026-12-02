@@ -1,3 +1,4 @@
+
 import {
     FlatList,
     Pressable,
@@ -5,11 +6,14 @@ import {
     TextInput,
     View,
 } from 'react-native';
+
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useMemo, useState } from 'react';
 import { SafeAreaView } from 'react-native-safe-area-context';
+
 import Animated, { FadeInDown } from 'react-native-reanimated';
+
 import {
     ArrowLeft,
     Package,
@@ -18,9 +22,10 @@ import {
     Search,
     X,
     PackageSearch,
+    ChevronRight,
 } from 'lucide-react-native';
+
 import Loader from '../../components/loader';
-import AppHeader from '../../components/AppHeader';
 import API_URL from '../../services/apis';
 
 type Producto = {
@@ -44,13 +49,11 @@ export default function InventarioScreen() {
     const [actualizando, setActualizando] = useState(false);
     const [busqueda, setBusqueda] = useState('');
 
-    useFocusEffect(
-        useCallback(() => {
-            obtenerProductos();
-        }, [sucursalId])
-    );
+    // =========================
+    // OBTENER PRODUCTOS
+    // =========================
 
-    const obtenerProductos = async (refresh = false) => {
+    const obtenerProductos = useCallback(async (refresh = false) => {
         if (!sucursalId) return;
 
         if (refresh) {
@@ -74,19 +77,39 @@ export default function InventarioScreen() {
             setCargando(false);
             setActualizando(false);
         }
-    };
+    }, [sucursalId]);
+
+    useFocusEffect(
+        useCallback(() => {
+            obtenerProductos();
+        }, [obtenerProductos])
+    );
+
+    // =========================
+    // FILTRAR PRODUCTOS
+    // =========================
 
     const productosFiltrados = useMemo(() => {
         const termino = busqueda.trim().toLowerCase();
+
         if (!termino) return productos;
+
         return productos.filter((p) =>
             p.nombre.toLowerCase().includes(termino)
         );
     }, [productos, busqueda]);
 
+    // =========================
+    // FORMATO
+    // =========================
+
     const formatoPrecio = (precio: string) => {
         return `$${Number(precio).toLocaleString('es-CO')}`;
     };
+
+    // =========================
+    // NAVEGACIÓN
+    // =========================
 
     const irACrearProducto = () => {
         router.push({
@@ -115,69 +138,124 @@ export default function InventarioScreen() {
         });
     };
 
+    // =========================
+    // ESTILOS
+    // =========================
+
+    const estiloTarjeta = {
+        borderWidth: 1,
+        borderColor: '#f3e8ea',
+        shadowColor: '#e57d90',
+        shadowOpacity: 0.045,
+        shadowRadius: 8,
+        shadowOffset: {
+            width: 0,
+            height: 3,
+        },
+        elevation: 1,
+    };
+
     return (
         <>
             <Stack.Screen
                 options={{
                     headerShown: false,
-                    statusBarColor: '#e57d90',
-                    statusBarStyle: 'light',
+                    statusBarColor: '#ffffff',
+                    statusBarStyle: 'dark',
                 }}
             />
 
-            <View className="flex-1 bg-[#fff7f8]">
+            <View className="flex-1 bg-[#fffafa]">
 
-                {/* Header */}
-                <AppHeader
-                    titulo="Inventario"
-                    onBack={() => router.back()}
-                />
+                {/* =========================
+                    HEADER
+                ========================= */}
 
+                <View className="border-b border-[#f3e8ea] bg-white">
+                    <SafeAreaView edges={['top']}>
+                        <View className="relative h-[58px] flex-row items-center justify-center">
 
-                {/* Contenido */}
+                            <Pressable
+                                onPress={() => router.back()}
+                                hitSlop={12}
+                                className="absolute left-3 z-10 h-11 w-11 items-center justify-center"
+                            >
+                                <ArrowLeft
+                                    color="#2D2D32"
+                                    size={24}
+                                    strokeWidth={2}
+                                />
+                            </Pressable>
+
+                            <Text className="text-[20px] font-bold text-[#2D2D32]">
+                                Inventario
+                            </Text>
+
+                        </View>
+                    </SafeAreaView>
+                </View>
+
+                {/* =========================
+                    CONTENIDO
+                ========================= */}
+
                 <SafeAreaView
                     className="flex-1"
                     edges={['left', 'right', 'bottom']}
                 >
-                    <View className="flex-1 px-5 pt-7">
+                    <View className="flex-1 px-5 pt-5">
 
-                        {/* Título */}
+                        {/* TÍTULO Y CANTIDAD */}
+
                         <View className="mb-4 flex-row items-center justify-between">
-                            <View className="flex-1 pr-3">
-                                <Text className="text-[22px] font-bold text-[#2D2D32]">
+
+                            <View>
+                                <Text className="text-[17px] font-bold text-[#2D2D32]">
                                     Productos
                                 </Text>
 
+                                <Text className="mt-0.5 text-[12px] text-[#999999]">
+                                    Productos registrados en tu sucursal
+                                </Text>
                             </View>
 
                             {!cargando && (
-                                <View className="rounded-full bg-[#ffcdd4] px-3 py-1.5">
-                                    <Text className="text-[13px] font-bold text-[#e57d90]">
+                                <View className="rounded-xl bg-[#fff0f2] px-3 py-1.5">
+                                    <Text className="text-[12px] font-bold text-[#e57d90]">
                                         {productos.length}
                                     </Text>
                                 </View>
                             )}
+
                         </View>
 
-                        {/* Buscador */}
-                        <View className="mb-5 flex-row items-center rounded-2xl border border-[#fdb4bf] bg-white px-4">
-                            <Search color="#e57d90" size={18} />
+                        {/* BUSCADOR */}
+
+                        <View
+                            className="mb-5 flex-row items-center rounded-[16px] border border-[#f3e8ea] bg-white px-4"
+                            style={estiloTarjeta}
+                        >
+                            <Search color="#e57d90" size={19} />
+
                             <TextInput
                                 value={busqueda}
                                 onChangeText={setBusqueda}
                                 placeholder="Buscar producto..."
-                                placeholderTextColor="#c59aa3"
-                                className="ml-3 flex-1 text-[15px] text-[#2D2D32]"
+                                placeholderTextColor="#aaa0a2"
+                                className="ml-3 flex-1 py-3.5 text-[14px] text-[#2D2D32]"
                             />
+
                             {busqueda.length > 0 && (
                                 <Pressable
                                     onPress={() => setBusqueda('')}
                                     hitSlop={8}
                                 >
-                                    <X color="#c59aa3" size={18} />
+                                    <X color="#999999" size={18} />
                                 </Pressable>
                             )}
                         </View>
+
+                        {/* LISTA */}
 
                         {cargando ? (
                             <Loader />
@@ -201,31 +279,33 @@ export default function InventarioScreen() {
 
                                 ListEmptyComponent={
                                     <View className="flex-1 items-center justify-center py-20">
-                                        <View className="mb-4 h-16 w-16 items-center justify-center rounded-full bg-[#ffcdd4]">
+
+                                        <View className="mb-4 h-14 w-14 items-center justify-center rounded-2xl bg-[#fff0f2]">
                                             {busqueda ? (
                                                 <PackageSearch
                                                     color="#e57d90"
-                                                    size={28}
+                                                    size={26}
                                                 />
                                             ) : (
                                                 <Package
                                                     color="#e57d90"
-                                                    size={28}
+                                                    size={26}
                                                 />
                                             )}
                                         </View>
 
-                                        <Text className="text-[18px] font-bold text-[#2D2D32]">
+                                        <Text className="text-[17px] font-bold text-[#2D2D32]">
                                             {busqueda
                                                 ? 'Sin resultados'
                                                 : 'Sin productos'}
                                         </Text>
 
-                                        <Text className="mt-2 text-center text-[14px] text-[#a15f6d]">
+                                        <Text className="mt-2 px-5 text-center text-[13px] leading-5 text-[#999999]">
                                             {busqueda
                                                 ? `No encontramos productos que coincidan con "${busqueda}".`
-                                                : 'Esta sucursal no tiene productos registrados.'}
+                                                : 'Esta sucursal todavía no tiene productos registrados.'}
                                         </Text>
+
                                     </View>
                                 }
 
@@ -236,136 +316,133 @@ export default function InventarioScreen() {
                                     return (
                                         <Animated.View
                                             entering={FadeInDown
-                                                .delay(index * 80)
-                                                .duration(300)}
+                                                .delay(index * 60)
+                                                .duration(280)}
                                         >
                                             <Pressable
                                                 onPress={() =>
                                                     irADetalleProducto(item)
                                                 }
-                                                className="mb-4 overflow-hidden rounded-[22px] bg-white active:opacity-80"
-                                                style={{
-                                                    shadowColor: '#e57d90',
-                                                    shadowOpacity: 0.1,
-                                                    shadowRadius: 10,
-                                                    shadowOffset: {
-                                                        width: 0,
-                                                        height: 4,
-                                                    },
-                                                    elevation: 3,
-                                                }}
+                                                className="mb-3.5 rounded-[18px] bg-white px-4 py-4 active:border-[#e57d90]"
+                                                style={estiloTarjeta}
                                             >
-                                                <View className="flex-row">
 
-                                                    {/* Franja lateral de estado */}
-                                                    <View
-                                                        className="w-1.5"
-                                                        style={{
-                                                            backgroundColor:
-                                                                stockBajo
-                                                                    ? '#d9536f'
-                                                                    : '#f1889b',
-                                                        }}
-                                                    />
+                                                {/* NOMBRE Y STOCK */}
 
-                                                    <View className="flex-1 px-4 py-4">
+                                                <View className="flex-row items-center">
 
-                                                        {/* Nombre + ícono + stock */}
-                                                        <View className="flex-row items-center justify-between">
-                                                            <View className="flex-1 flex-row items-center pr-3">
-                                                                <View className="mr-3 h-10 w-10 items-center justify-center rounded-xl bg-[#ffcdd4]">
-                                                                    <Package
-                                                                        color="#e57d90"
-                                                                        size={18}
-                                                                    />
-                                                                </View>
+                                                    <View className="mr-3 h-10 w-10 items-center justify-center rounded-xl bg-[#fff0f2]">
+                                                        <Package
+                                                            color="#e57d90"
+                                                            size={19}
+                                                        />
+                                                    </View>
 
-                                                                <Text
-                                                                    className="flex-1 text-[16px] font-bold text-[#2D2D32]"
-                                                                    numberOfLines={1}
-                                                                >
-                                                                    {item.nombre}
-                                                                </Text>
-                                                            </View>
+                                                    <View className="flex-1 pr-2">
 
-                                                            <View className="items-end">
-                                                                <Text className="text-[10px] font-semibold tracking-wide text-[#a15f6d]">
-                                                                    STOCK
-                                                                </Text>
+                                                        <Text
+                                                            className="text-[14px] font-semibold text-[#2D2D32]"
+                                                            numberOfLines={1}
+                                                        >
+                                                            {item.nombre}
+                                                        </Text>
 
-                                                                <Text
-                                                                    className={`text-[20px] font-bold ${stockBajo
-                                                                        ? 'text-[#d9536f]'
-                                                                        : 'text-[#e57d90]'
-                                                                        }`}
-                                                                >
-                                                                    {item.stock}
-                                                                </Text>
-                                                            </View>
-                                                        </View>
-
-                                                        {/* Descripción */}
-                                                        {item.descripcion && (
-                                                            <Text className="mt-2 text-[13px] leading-[18px] text-[#a15f6d]">
+                                                        {item.descripcion ? (
+                                                            <Text
+                                                                className="mt-1 text-[11px] text-[#999999]"
+                                                                numberOfLines={1}
+                                                            >
                                                                 {item.descripcion}
+                                                            </Text>
+                                                        ) : (
+                                                            <Text className="mt-1 text-[11px] text-[#aaaaaa]">
+                                                                Producto
                                                             </Text>
                                                         )}
 
-                                                        {/* Separador */}
-                                                        <View className="my-3 h-[1px] bg-[#ffe3e8]" />
-
-                                                        {/* Información */}
-                                                        <View className="flex-row justify-between">
-                                                            <View>
-                                                                <Text className="text-[11px] text-[#a15f6d]">
-                                                                    Compra
-                                                                </Text>
-
-                                                                <Text className="mt-1 text-[14px] font-semibold text-[#2D2D32]">
-                                                                    {formatoPrecio(
-                                                                        item.precioCompra
-                                                                    )}
-                                                                </Text>
-                                                            </View>
-
-                                                            <View>
-                                                                <Text className="text-[11px] text-[#a15f6d]">
-                                                                    Venta
-                                                                </Text>
-
-                                                                <Text className="mt-1 text-[14px] font-semibold text-[#2D2D32]">
-                                                                    {formatoPrecio(
-                                                                        item.precioVenta
-                                                                    )}
-                                                                </Text>
-                                                            </View>
-
-                                                            <View>
-                                                                <Text className="text-[11px] text-[#a15f6d]">
-                                                                    Mínimo
-                                                                </Text>
-
-                                                                <Text className="mt-1 text-[14px] font-semibold text-[#2D2D32]">
-                                                                    {item.stockMinimo}
-                                                                </Text>
-                                                            </View>
-                                                        </View>
-
-                                                        {/* Advertencia */}
-                                                        {stockBajo && (
-                                                            <View className="mt-3 flex-row items-center rounded-xl bg-[#fff0f2] px-3 py-2">
-                                                                <TriangleAlert
-                                                                    color="#d9536f"
-                                                                    size={14}
-                                                                />
-
-                                                                <Text className="ml-2 text-[12px] font-semibold text-[#d9536f]">
-                                                                    Stock bajo
-                                                                </Text>
-                                                            </View>
-                                                        )}
                                                     </View>
+
+                                                    <View className="items-end">
+
+                                                        <Text className="text-[10px] font-medium text-[#999999]">
+                                                            STOCK
+                                                        </Text>
+
+                                                        <Text
+                                                            className={`mt-0.5 text-[18px] font-bold ${stockBajo
+                                                                ? 'text-[#d16a7d]'
+                                                                : 'text-[#2D2D32]'
+                                                                }`}
+                                                        >
+                                                            {item.stock}
+                                                        </Text>
+
+                                                    </View>
+
                                                 </View>
+
+                                                {/* SEPARADOR */}
+
+                                                <View className="my-3.5 h-[1px] bg-[#f3e8ea]" />
+
+                                                {/* INFORMACIÓN */}
+
+                                                <View className="flex-row items-center justify-between">
+
+                                                    <View>
+                                                        <Text className="text-[10px] text-[#999999]">
+                                                            Compra
+                                                        </Text>
+
+                                                        <Text className="mt-1 text-[13px] font-semibold text-[#2D2D32]">
+                                                            {formatoPrecio(item.precioCompra)}
+                                                        </Text>
+                                                    </View>
+
+                                                    <View>
+                                                        <Text className="text-[10px] text-[#999999]">
+                                                            Venta
+                                                        </Text>
+
+                                                        <Text className="mt-1 text-[13px] font-semibold text-[#2D2D32]">
+                                                            {formatoPrecio(item.precioVenta)}
+                                                        </Text>
+                                                    </View>
+
+                                                    <View>
+                                                        <Text className="text-[10px] text-[#999999]">
+                                                            Mínimo
+                                                        </Text>
+
+                                                        <Text className="mt-1 text-[13px] font-semibold text-[#2D2D32]">
+                                                            {item.stockMinimo}
+                                                        </Text>
+                                                    </View>
+
+                                                    <ChevronRight
+                                                        color="#c5aeb3"
+                                                        size={18}
+                                                    />
+
+                                                </View>
+
+                                                {/* STOCK BAJO */}
+
+                                                {stockBajo && (
+                                                    <View className="mt-3 flex-row items-center">
+
+                                                        <TriangleAlert
+                                                            color="#d16a7d"
+                                                            size={14}
+                                                        />
+
+                                                        <Text className="ml-1.5 text-[11px] font-semibold text-[#d16a7d]">
+                                                            Stock bajo
+                                                        </Text>
+
+                                                    </View>
+                                                )}
+
                                             </Pressable>
                                         </Animated.View>
                                     );
@@ -375,26 +452,29 @@ export default function InventarioScreen() {
 
                     </View>
 
-                    {/* Botón flotante: agregar producto */}
+                    {/* =========================
+                        BOTÓN AGREGAR
+                    ========================= */}
+
                     <Pressable
                         onPress={irACrearProducto}
                         hitSlop={8}
-                        className="absolute bottom-6 right-6 h-16 w-16 items-center justify-center rounded-full bg-[#e57d90] active:bg-[#d16a7d]"
+                        className="absolute bottom-6 right-6 h-14 w-14 items-center justify-center rounded-2xl bg-[#e57d90] active:bg-[#d16a7d]"
                         style={{
                             shadowColor: '#e57d90',
-                            shadowOpacity: 0.35,
-                            shadowRadius: 12,
+                            shadowOpacity: 0.24,
+                            shadowRadius: 10,
                             shadowOffset: {
                                 width: 0,
-                                height: 6,
+                                height: 4,
                             },
-                            elevation: 6,
+                            elevation: 4,
                         }}
                     >
                         <Plus
                             color="#ffffff"
-                            size={28}
-                            strokeWidth={2.5}
+                            size={25}
+                            strokeWidth={2.2}
                         />
                     </Pressable>
 
