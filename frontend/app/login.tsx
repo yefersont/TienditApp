@@ -94,25 +94,7 @@ export default function LoginScreen() {
               className="items-center px-6 pb-10 pt-8"
             >
 
-              {/* Logo */}
-              <View
-                className="mb-5 h-[68px] w-[68px] items-center justify-center rounded-[22px] bg-white/20"
-                style={{
-                  shadowColor: '#8f4e5b',
-                  shadowOpacity: 0.15,
-                  shadowRadius: 8,
-                  shadowOffset: {
-                    width: 0,
-                    height: 4,
-                  },
-                }}
-              >
-                <ShoppingBag
-                  color="#ffffff"
-                  size={34}
-                  strokeWidth={2}
-                />
-              </View>
+
 
               <Text className="text-[29px] font-extrabold tracking-[0.3px] text-white">
                 TienditApp

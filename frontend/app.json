@@ -24,7 +24,8 @@
       },
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
-      "package": "com.yefertello.tienditapp"
+      "package": "com.yefertello.tienditapp",
+      "allowBackup": false
     },
     "web": {
       "output": "static",

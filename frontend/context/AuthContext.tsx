@@ -45,6 +45,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     verificarSesion();
   }, []);
 
+
   const verificarSesion = async () => {
     try {
       const [tokenGuardado, usuarioGuardado] = await Promise.all([
@@ -52,16 +53,51 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         AsyncStorage.getItem(USUARIO_KEY),
       ]);
 
-      if (tokenGuardado && usuarioGuardado) {
-        setToken(tokenGuardado);
-        setUsuario(JSON.parse(usuarioGuardado));
+      if (!tokenGuardado || !usuarioGuardado) {
+        await Promise.all([
+          AsyncStorage.removeItem(TOKEN_KEY),
+          AsyncStorage.removeItem(USUARIO_KEY),
+        ]);
+
+        return;
       }
+
+      const response = await fetch(`${API_URL}/auth/profile`, {
+        headers: {
+          Authorization: `Bearer ${tokenGuardado}`,
+        },
+      });
+
+      if (!response.ok) {
+        throw new Error('Sesión inválida');
+      }
+
+      const usuarioActual = await response.json();
+
+      setToken(tokenGuardado);
+      setUsuario(usuarioActual);
+
+      await AsyncStorage.setItem(
+        USUARIO_KEY,
+        JSON.stringify(usuarioActual),
+      );
+
     } catch (error) {
       console.error('Error verificando sesión:', error);
+
+      await Promise.all([
+        AsyncStorage.removeItem(TOKEN_KEY),
+        AsyncStorage.removeItem(USUARIO_KEY),
+      ]);
+
+      setToken(null);
+      setUsuario(null);
+
     } finally {
       setIsLoading(false);
     }
   };
+
 
   const login = async (email: string, password: string) => {
     const response = await fetch(`${API_URL}/auth/login`, {

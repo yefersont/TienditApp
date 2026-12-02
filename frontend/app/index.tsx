@@ -109,11 +109,11 @@ export default function SeleccionarSucursalScreen() {
                         {/* Título */}
                         <View className="mb-7">
                             <Text className="text-[22px] font-bold text-[#2D2D32]">
-                                Selecciona una sucursal
+                                Selecciona sucursal
                             </Text>
 
                             <Text className="mt-2 text-[15px] leading-[22px] text-[#a15f6d]">
-                                Elige dónde deseas registrar tus ventas.
+                                Dónde deseas registrar tus ventas?
                             </Text>
                         </View>
 
