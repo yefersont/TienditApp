@@ -8,11 +8,12 @@ import { Stack, router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEffect, useState } from 'react';
 import Animated, { FadeInDown } from 'react-native-reanimated';
-import { Plus } from 'lucide-react-native';
+import { ArrowLeft, Plus } from 'lucide-react-native';
 import Loader from '../components/loader';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import ModalCrearSucursal from '../components/modalCrearSucursal';
 import API_URL from '../services/apis';
+import { useAuth } from '../context/AuthContext';
 
 type Sucursal = {
     id: string;
@@ -26,6 +27,7 @@ export default function SeleccionarSucursalScreen() {
     const [actualizando, setActualizando] = useState(false);
     const [animacionKey, setAnimacionKey] = useState(0);
     const [mostrarModal, setMostrarModal] = useState(false);
+    const { logout } = useAuth();
 
     useEffect(() => {
         obtenerSucursales();
@@ -106,8 +108,21 @@ export default function SeleccionarSucursalScreen() {
                     className="flex-1"
                     edges={['left', 'right', 'bottom']}
                 >
+
+
+
                     <View className="flex-1 px-5 pt-[152px]">
 
+                        <Pressable
+                            onPress={logout}
+                            hitSlop={10}
+                            className="mb-8 self-start"
+                        >
+                            <ArrowLeft
+                                color="#2D2D32"
+                                size={23}
+                            />
+                        </Pressable>
                         {/* Título */}
                         <View className="mb-7">
                             <Text className="text-[22px] font-bold text-[#2D2D32]">

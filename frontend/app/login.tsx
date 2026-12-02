@@ -82,7 +82,7 @@ export default function LoginScreen() {
         }}
       />
 
-      <View className="flex-1 bg-[#fff7f8]">
+      <View className="flex-1 bg-[#ffffff]">
 
         {/* HEADER */}
         <View className="bg-[#e57d90]">
@@ -149,7 +149,7 @@ export default function LoginScreen() {
                   </Text>
 
                   <View
-                    className={`flex-row items-center rounded-[15px] bg-[#fff7f8] px-4 ${errorEmail
+                    className={`flex-row items-center rounded-[15px] bg-[#ffffff] px-4 ${errorEmail
                       ? 'border-[1.5px] border-[#e57d90]'
                       : 'border-[1px] border-[#fdb4bf]'
                       }`}
@@ -167,7 +167,7 @@ export default function LoginScreen() {
                         height: 52,
                       }}
                       placeholder="correo@ejemplo.com"
-                      placeholderTextColor="#d4a0aa"
+                      placeholderTextColor="#777777"
                       value={email}
                       onChangeText={(t) => {
                         setEmail(t);
@@ -198,7 +198,7 @@ export default function LoginScreen() {
                   </Text>
 
                   <View
-                    className={`flex-row items-center rounded-[15px] bg-[#fff7f8] px-4 ${errorPassword
+                    className={`flex-row items-center rounded-[15px] bg-[#ffffff] px-4 ${errorPassword
                       ? 'border-[1.5px] border-[#e57d90]'
                       : 'border-[1px] border-[#fdb4bf]'
                       }`}
@@ -216,7 +216,7 @@ export default function LoginScreen() {
                         height: 52,
                       }}
                       placeholder="Tu contraseña"
-                      placeholderTextColor="#d4a0aa"
+                      placeholderTextColor="#777777"
                       value={password}
                       onChangeText={(t) => {
                         setPassword(t);
@@ -297,7 +297,7 @@ export default function LoginScreen() {
 
                   <View className="h-[1px] flex-1 bg-[#f8e7ea]" />
 
-                  <Text className="mx-4 text-[12px] font-medium text-[#b87e8b]">
+                  <Text className="mx-4 text-[12px] font-medium text-[#777777]">
                     o continuar con
                   </Text>
 
@@ -328,11 +328,11 @@ export default function LoginScreen() {
               {/* FOOTER */}
               <View className="mt-6 items-center">
 
-                <Text className="text-center text-[12px] leading-[19px] text-[#b87e8b]">
+                <Text className="text-center text-[12px] leading-[19px] text-[#777777]">
                   ¿Necesitas acceso?
                 </Text>
 
-                <Text className="mt-1 text-center text-[12px] leading-[19px] text-[#a15f6d]">
+                <Text className="mt-1 text-center text-[12px] leading-[19px] text-[#777777]">
                   Contacta al administrador de la tienda.
                 </Text>
 
