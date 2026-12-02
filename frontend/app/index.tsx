@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Plus } from 'lucide-react-native';
 import Loader from '../components/loader';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import ModalCrearSucursal from '../components/modalCrearSucursal';
 import API_URL from '../services/apis';
 
@@ -37,8 +38,21 @@ export default function SeleccionarSucursalScreen() {
             setCargando(true);
         }
 
+        const token = await AsyncStorage.getItem('@tienditapp_token')
+
+        if (!token) {
+            router.replace('/login')
+            return
+        }
+
         try {
-            const response = await fetch(`${API_URL}/sucursales`);
+            const response = await fetch(
+                `${API_URL}/sucursales`, {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json',
+                },
+            });
 
             if (!response.ok) {
                 throw new Error('Error al obtener las sucursales');
@@ -72,9 +86,7 @@ export default function SeleccionarSucursalScreen() {
         });
     };
 
-    const irACrearSucursal = () => {
-        console.log('Crear sucursal');
-    };
+
 
     return (
         <>

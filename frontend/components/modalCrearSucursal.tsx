@@ -7,8 +7,10 @@ import {
     TextInput,
     View,
 } from 'react-native';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Store, MapPin, Phone, X } from 'lucide-react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import API_URL from '../services/apis';
 
 type ModalCrearSucursalProps = {
@@ -38,9 +40,18 @@ export default function ModalCrearSucursal({
         try {
             setGuardando(true);
 
+            const token = await AsyncStorage.getItem('@tienditapp_token')
+
+            if (!token) {
+                router.replace('/login')
+                return
+            }
+
+
             const response = await fetch(`${API_URL}/sucursales`, {
                 method: 'POST',
                 headers: {
+                    'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json',
                 },
                 body: JSON.stringify({
