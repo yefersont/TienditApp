@@ -88,23 +88,13 @@ export default function SeleccionarSucursalScreen() {
 
             <View className="flex-1 bg-white">
 
-                {/* Header */}
-                <View className="rounded-b-[40px] bg-[#e57d90]">
-                    <SafeAreaView edges={['top']}>
-                        <View className="h-[120px] items-center justify-center">
-                            <Text className="text-[30px] font-bold tracking-wide text-white">
-                                TienditApp
-                            </Text>
-                        </View>
-                    </SafeAreaView>
-                </View>
 
                 {/* Contenido */}
                 <SafeAreaView
                     className="flex-1"
                     edges={['left', 'right', 'bottom']}
                 >
-                    <View className="flex-1 px-5 pt-8">
+                    <View className="flex-1 px-5 pt-[152px]">
 
                         {/* Título */}
                         <View className="mb-7">
@@ -112,7 +102,7 @@ export default function SeleccionarSucursalScreen() {
                                 Selecciona sucursal
                             </Text>
 
-                            <Text className="mt-2 text-[15px] leading-[22px] text-[#a15f6d]">
+                            <Text className="mt-2 text-[15px] leading-[22px] text-[#777777]">
                                 Dónde deseas registrar tus ventas?
                             </Text>
                         </View>
@@ -149,7 +139,8 @@ export default function SeleccionarSucursalScreen() {
                                             onPress={() =>
                                                 seleccionarSucursal(item)
                                             }
-                                            className="mb-4 flex-row items-center rounded-[20px] border border-[#fdb4bf] bg-white px-4 py-4 active:bg-[#fff0f2]"
+
+                                            className="mb-4 flex-row items-center rounded-[20px] border border-[#EEEEEE] bg-white px-4 py-4 active:border-[#fdb4bf]"
                                             style={{
                                                 shadowColor: '#e57d90',
                                                 shadowOpacity: 0.12,
@@ -174,7 +165,7 @@ export default function SeleccionarSucursalScreen() {
                                                     {item.nombre}
                                                 </Text>
 
-                                                <Text className="mt-1 text-[14px] text-[#a15f6d]">
+                                                <Text className="mt-1 text-[14px] text-[#777777]">
                                                     {item.direccion ??
                                                         'Sin dirección registrada'}
                                                 </Text>
